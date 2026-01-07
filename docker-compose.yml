@@ -1,0 +1,162 @@
+services:
+  # Векторная база данных
+  chromadb:
+    image: chromadb/chroma:0.5.23
+    container_name: marvel_chroma
+    volumes:
+      - ./data/chroma:/chroma/chroma
+    networks:
+      - traefik-net
+    restart: always
+
+  # Ваш будущий бот (пока подготовим место для него)
+  bot_app:
+    build: .
+    container_name: marvel_bot_app
+    env_file: .env
+    command: python src/test_connection.py
+    depends_on:
+      - chromadb
+    networks:
+      - traefik-net
+    restart: always
+
+  # Полный ingestion всех данных MCU
+  ingestion:
+    build: .
+    container_name: marvel_ingestion
+    env_file: .env
+    command: python src/run_ingestion.py
+    depends_on:
+      - chromadb
+    networks:
+      - traefik-net
+
+  # Тест семантического поиска
+  test_search:
+    build: .
+    container_name: marvel_test_search
+    env_file: .env
+    command: python src/test_search.py
+    depends_on:
+      - chromadb
+    networks:
+      - traefik-net
+
+  # Очистка не-MCU контента
+  purge_non_mcu:
+    build: .
+    container_name: marvel_purge
+    env_file: .env
+    command: python src/purge_non_mcu.py
+    depends_on:
+      - chromadb
+    networks:
+      - traefik-net
+
+  # Финальный аудит и санитизация
+  final_audit:
+    build: .
+    container_name: marvel_final_audit
+    env_file: .env
+    command: python src/final_audit.py
+    depends_on:
+      - chromadb
+    networks:
+      - traefik-net
+
+  # Отладка фильтра MCU для Железного Человека
+  debug_iron_man_mcu:
+    build: .
+    container_name: marvel_debug_iron_man
+    env_file: .env
+    command: python src/debug_iron_man_mcu.py
+    depends_on:
+      - chromadb
+    networks:
+      - traefik-net
+
+  # Ре-индексация Железного Человека
+  reindex_iron_man:
+    build: .
+    container_name: marvel_reindex_iron_man
+    env_file: .env
+    command: python src/reindex_iron_man.py
+    depends_on:
+      - chromadb
+    networks:
+      - traefik-net
+
+  # Финальная валидация базы данных
+  final_validation:
+    build: .
+    container_name: marvel_final_validation
+    env_file: .env
+    command: python src/test_final_validation.py
+    depends_on:
+      - chromadb
+    networks:
+      - traefik-net
+
+  # RAG Orchestrator - демонстрация
+  rag_demo:
+    build: .
+    container_name: marvel_rag_demo
+    env_file: .env
+    command: python src/rag_orchestrator.py
+    depends_on:
+      - chromadb
+    networks:
+      - traefik-net
+
+  # Тестирование RAG Orchestrator
+  test_rag:
+    build: .
+    container_name: marvel_test_rag
+    env_file: .env
+    command: python src/test_rag_orchestrator.py
+    depends_on:
+      - chromadb
+    networks:
+      - traefik-net
+
+  # Тест строгого промпта
+  test_strict_prompt:
+    build: .
+    container_name: marvel_test_strict
+    env_file: .env
+    command: python src/test_strict_prompt.py
+    depends_on:
+      - chromadb
+    networks:
+      - traefik-net
+
+  # Telegram Bot (Production)
+  telegram_bot:
+    build: .
+    container_name: marvel_telegram_bot
+    env_file: .env
+    command: python src/telegram_bot.py
+    depends_on:
+      - chromadb
+    networks:
+      - traefik-net
+    restart: unless-stopped
+    volumes:
+      - ./temp_audio:/app/temp_audio
+
+  # Operation 0.95: Полная очистка и перезагрузка базы данных
+  purge_and_rebuild:
+    build: .
+    container_name: marvel_purge_rebuild
+    env_file: .env
+    command: python src/purge_and_rebuild.py
+    depends_on:
+      - chromadb
+    networks:
+      - traefik-net
+
+networks:
+  # Подключаемся к вашей существующей сети, где живет Postgres
+  traefik-net:
+    external: true

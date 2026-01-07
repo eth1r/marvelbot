@@ -1,0 +1,28 @@
+# Работа с API и БД
+psycopg2-binary
+chromadb==0.5.23
+openai
+mwparserfromhell
+python-dotenv
+httpx
+
+# Интерфейс и логика
+python-telegram-bot
+langchain
+langchain-community
+langchain-openai
+requests
+
+# Observability
+langfuse
+
+# Вспомогательное
+pydantic
+
+# Evaluation
+ragas
+datasets
+
+# Export and reporting
+pandas
+openpyxl

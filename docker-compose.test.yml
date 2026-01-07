@@ -1,0 +1,226 @@
+# Docker Compose конфигурация для различных режимов тестирования
+# Использование: docker-compose -f docker-compose.test.yml up <service_name>
+
+services:
+  # Векторная база данных
+  chromadb:
+    image: chromadb/chroma:0.5.23
+    container_name: marvel_chroma
+    volumes:
+      - ./data/chroma:/chroma/chroma
+    networks:
+      - traefik-net
+    restart: always
+
+  # Тест подключений к БД
+  test_connection:
+    build: .
+    container_name: marvel_test_connection
+    env_file: .env
+    command: python src/test_connection.py
+    depends_on:
+      - chromadb
+    networks:
+      - traefik-net
+
+  # Проверка переменных окружения
+  verify_env:
+    build: .
+    container_name: marvel_verify_env
+    env_file: .env
+    command: python src/verify_env.py
+    networks:
+      - traefik-net
+
+  # Тест обработки одного фильма
+  test_single_movie:
+    build: .
+    container_name: marvel_test_single
+    env_file: .env
+    command: python src/test_single_movie.py
+    depends_on:
+      - chromadb
+    networks:
+      - traefik-net
+
+  # Полный ingestion всех данных
+  run_ingestion:
+    build: .
+    container_name: marvel_ingestion
+    env_file: .env
+    command: python src/run_ingestion.py
+    depends_on:
+      - chromadb
+    networks:
+      - traefik-net
+
+  # Обнаружение MCU категорий (базовое)
+  discover_categories:
+    build: .
+    container_name: marvel_discover_categories
+    env_file: .env
+    command: python src/discover_categories.py
+    networks:
+      - traefik-net
+
+  # Обнаружение MCU категорий (глубокий анализ)
+  discover_categories_deep:
+    build: .
+    container_name: marvel_discover_deep
+    env_file: .env
+    command: python src/discover_categories_deep.py
+    networks:
+      - traefik-net
+
+  # Тест сбора MCU контента
+  test_mcu_collector:
+    build: .
+    container_name: marvel_test_mcu
+    env_file: .env
+    command: python src/test_mcu_collector.py
+    depends_on:
+      - chromadb
+    networks:
+      - traefik-net
+
+  # Инспекция категорий известных фильмов (обратный поиск)
+  inspect_movie:
+    build: .
+    container_name: marvel_inspect_movie
+    env_file: .env
+    command: python src/inspect_movie.py
+    networks:
+      - traefik-net
+
+  # Тест извлечения фазы из разных форматов
+  test_phase_extraction:
+    build: .
+    container_name: marvel_test_phase
+    env_file: .env
+    command: python src/test_phase_extraction.py
+    networks:
+      - traefik-net
+
+  # Тест извлечения года из разных форматов
+  test_year_extraction:
+    build: .
+    container_name: marvel_test_year
+    env_file: .env
+    command: python src/test_year_extraction.py
+    networks:
+      - traefik-net
+
+  # RAGAS Evaluation для RAG системы
+  evaluate_rag:
+    build: .
+    container_name: marvel_evaluate_rag
+    env_file: .env
+    command: python src/evaluate_ragas.py
+    depends_on:
+      - chromadb
+    networks:
+      - traefik-net
+    volumes:
+      - ./:/app
+
+  # Расширенный стресс-тест (20 вопросов)
+  stress_test:
+    build: .
+    container_name: marvel_stress_test
+    env_file: .env
+    command: python src/evaluate_stress_test.py
+    depends_on:
+      - chromadb
+    networks:
+      - traefik-net
+    volumes:
+      - ./:/app
+
+  # Экспорт базы знаний в Excel для аудита
+  export_kb:
+    build: .
+    container_name: marvel_export_kb
+    env_file: .env
+    command: python src/export_knowledge_base.py
+    depends_on:
+      - chromadb
+    networks:
+      - traefik-net
+    volumes:
+      - ./:/app
+
+  # Проверка одного документа из ChromaDB
+  check_doc:
+    build: .
+    container_name: marvel_check_doc
+    env_file: .env
+    command: python src/check_single_doc.py
+    depends_on:
+      - chromadb
+    networks:
+      - traefik-net
+
+  # Тест создания контекстных заголовков
+  test_headers:
+    build: .
+    container_name: marvel_test_headers
+    env_file: .env
+    command: python src/test_header_creation.py
+    depends_on:
+      - chromadb
+    networks:
+      - traefik-net
+
+  # Домашнее задание: финальная оценка
+  homework:
+    build: .
+    container_name: marvel_homework
+    env_file: .env
+    command: python src/homework_evaluation.py
+    depends_on:
+      - chromadb
+    networks:
+      - traefik-net
+    volumes:
+      - ./:/app
+
+  # RAG Assistant для ручного тестирования
+  rag_assistant:
+    build: .
+    container_name: marvel_rag_assistant
+    env_file: .env
+    command: python src/rag_assistant.py
+    depends_on:
+      - chromadb
+    networks:
+      - traefik-net
+    stdin_open: true
+    tty: true
+
+  # Тест с TOP_K=3
+  test_topk3:
+    build: .
+    container_name: marvel_test_topk3
+    env_file: .env
+    command: python src/test_topk3.py
+    depends_on:
+      - chromadb
+    networks:
+      - traefik-net
+
+  # Langfuse Observability & Performance Audit (Homework DZ)
+  monitor_rag_hw:
+    build: .
+    container_name: marvel_monitor_rag_hw
+    env_file: .env
+    command: python src/monitor_rag_hw.py
+    depends_on:
+      - chromadb
+    networks:
+      - traefik-net
+    volumes:
+      - ./:/app
+
+networks:
+  traefik-net:
+    external: true
